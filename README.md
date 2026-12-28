@@ -14,7 +14,7 @@ It keeps the signing code of every client the same.
 ```
 PATH=/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/lld/bin:$PATH \
 cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=<repository-riscv64-sysroot>/toolchain.cmake \
-      -DSANDBOX_API=<contract-guest-runtime>/vendor/sandbox-api/cmake
+      -DSANDBOX_API=<contract-runtime-guest>/vendor/sandbox-api/cmake
 cmake --build build        # writes mixer_auth.elf
 ```
 

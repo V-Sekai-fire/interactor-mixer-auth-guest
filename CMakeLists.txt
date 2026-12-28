@@ -1,14 +1,14 @@
 # MIT. Build the guest ELF:
 #   PATH=/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/lld/bin:$PATH \
 #   cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=<repository-riscv64-sysroot>/toolchain.cmake \
-#         -DSANDBOX_API=<contract-guest-runtime>/vendor/sandbox-api/cmake
+#         -DSANDBOX_API=<contract-runtime-guest>/vendor/sandbox-api/cmake
 #   cmake --build build        # writes mixer_auth.elf next to this file
 cmake_minimum_required(VERSION 3.25)
 project(interactor_mixer_auth_guest C CXX ASM)
 
-set(SANDBOX_API "" CACHE PATH "the sandbox-api cmake directory (contract-guest-runtime/vendor/sandbox-api/cmake)")
+set(SANDBOX_API "" CACHE PATH "the sandbox-api cmake directory (contract-runtime-guest/vendor/sandbox-api/cmake)")
 if(NOT SANDBOX_API)
-	message(FATAL_ERROR "set -DSANDBOX_API=<contract-guest-runtime>/vendor/sandbox-api/cmake")
+	message(FATAL_ERROR "set -DSANDBOX_API=<contract-runtime-guest>/vendor/sandbox-api/cmake")
 endif()
 set(DOWNLOAD_RUNTIME_API OFF CACHE BOOL "" FORCE)
 set(SANDBOX_RISCV_EXT_V OFF CACHE BOOL "" FORCE)
