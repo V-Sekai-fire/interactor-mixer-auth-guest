@@ -1,0 +1,82 @@
+# The guest's ELF from a clean runner with tools/build.sh, which checks its shape. A push to main releases it under the
+# commit's Go pseudo-version (RFD66606-2312).
+name: guest
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  GUEST_RUNTIME_SHA: 1d8341825ac6fcfa8b8b2a11ae908e5d6aa71b33
+  SYSROOT_SHA: 585de9e0cfe15fc14f9961083d857d609592de42
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        precision: [double]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: V-Sekai-fire/contract-runtime-guest
+          ref: ${{ env.GUEST_RUNTIME_SHA }}
+          path: weft/2-contract/guest-runtime
+      - uses: actions/checkout@v4
+        with:
+          repository: V-Sekai-fire/repository-riscv64-sysroot
+          ref: ${{ env.SYSROOT_SHA }}
+          path: weft/5-repository/riscv64-sysroot
+      - name: Tools from apt
+        run: sudo apt-get update -q && sudo apt-get install -y -q cmake ninja-build
+      - name: clang and lld from the sysroot's pixi environment
+        uses: prefix-dev/setup-pixi@v0.9.3
+        with:
+          manifest-path: weft/5-repository/riscv64-sysroot/pixi.toml
+          cache: false
+      - name: Build
+        env:
+          WEFT_ROOT: ${{ github.workspace }}/weft
+        run: tools/build.sh --precision ${{ matrix.precision }} --out "$RUNNER_TEMP/out"
+      - name: The build refuses a precision that does not exist (control)
+        env:
+          WEFT_ROOT: ${{ github.workspace }}/weft
+        run: "! tools/build.sh --precision half --out \"$RUNNER_TEMP/control\""
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guest-elf-${{ matrix.precision }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/out/*.elf
+            ${{ runner.temp }}/out/*.elf.*.txt
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: guest-elf-*-${{ github.sha }}
+          path: elfs
+          merge-multiple: true
+      - name: The release, tagged with the commit's Go pseudo-version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/release.sh elfs
